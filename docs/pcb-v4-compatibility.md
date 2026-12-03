@@ -84,10 +84,15 @@ display. Use a host-side peer to check message framing, version mismatch,
 truncated messages, timeouts and reconnects before relying on the physical
 link. The controller must start with outputs safe and enforce safety
 independently of the display. The exact-model display reference identifies P1 as a UART connector, making
-it the candidate display-side endpoint for J1. The installed cable pin order,
-logic levels, stock Gaggiuino wire protocol and compatibility with its installed
-display firmware remain open questions.
-[ESP3D connector reference](https://www.esp3d.io/esp3d-x/version_2x/hardware/esp32s3-8048s043c/#features)
+it the candidate display-side endpoint for J1. The supplied four-conductor
+cable appears straight-through by visual inspection. That is consistent with
+the reference connector labels if the keyed positions align: Peak Coffee lists
+the controller side as ground, TX, RX and 5 V, and the display reference lists
+ground, RX, TX and 5 V. Confirm the actual keyed position-to-position
+continuity with the cable disconnected at both ends before relying on it.
+The UART signal levels and stock firmware protocol remain open.
+[Peak Coffee J1 reference](https://www.peakcoffee.cc/manual/#connections)
+[ESP3D P1 reference](https://www.esp3d.io/esp3d-x/version_2x/hardware/esp32s3-8048s043c/#features)
 
 The immediate evidence needed from the kit is the v4.0 PCB marking or
 supplier schematic revision, the display assembly and ESP32-S3 module
