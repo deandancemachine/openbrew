@@ -79,18 +79,21 @@ are pending.
 
 ## First integration milestone
 
-Start with read-only synthetic telemetry between the OpenBrew controller and
-display. Use a host-side peer to check message framing, version mismatch,
-truncated messages, timeouts and reconnects before relying on the physical
-link. The controller must start with outputs safe and enforce safety
-independently of the display. The exact-model display reference identifies P1 as a UART connector, making
+The controller and display will each run OpenBrew firmware. The initial link
+uses nominal 3.3 V UART at 115200 baud, 8N1, and sends read-only telemetry
+from the STM32 to the display. The [protocol and codec](uart-protocol.md)
+cover framing, CRC, version handling and stale telemetry behavior. The
+controller starts with outputs safe and enforces safety independently of the
+display.
+
+The exact-model display reference identifies P1 as a UART connector, making
 it the candidate display-side endpoint for J1. The supplied four-conductor
 cable appears straight-through by visual inspection. That is consistent with
 the reference connector labels if the keyed positions align: Peak Coffee lists
 the controller side as ground, TX, RX and 5 V, and the display reference lists
 ground, RX, TX and 5 V. Confirm the actual keyed position-to-position
 continuity with the cable disconnected at both ends before relying on it.
-The UART signal levels and stock firmware protocol remain open.
+Confirm the actual board-level UART electrical limits before powered testing.
 [Peak Coffee J1 reference](https://www.peakcoffee.cc/manual/#connections)
 [ESP3D P1 reference](https://www.esp3d.io/esp3d-x/version_2x/hardware/esp32s3-8048s043c/#features)
 
