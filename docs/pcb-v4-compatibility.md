@@ -1,7 +1,7 @@
 # PCB v4.0 and ESP32-8048S043C
 
 OpenBrew targets the Peak Coffee STM32U585 controller and the
-<code>ESP32-8048S043C</code> display reported for this Gaggia Classic. Both
+selected <code>ESP32-8048S043C</code> display for this Gaggia Classic. Both
 targets can progress independently before the controller-to-display link is
 integrated. The current milestone uses source review, compilation and test
 fixtures on a computer.
@@ -46,6 +46,15 @@ zero-cross timing and hardware interlocks against production board evidence.
 
 ## ESP32-8048S043C display
 
+Use the <code>ESP32-8048S043C</code> 800 × 480 profile for OpenBrew. The
+manufacturer’s 4.3-inch family drawing carries an <code>ESP32-4827S043</code>
+silkscreen. The exact-model ESP3D reference distinguishes the 800 × 480
+<code>8048S043C</code> from the 480 × 272 <code>4827S043C</code>. Use the
+selected model’s reference for display development. PCB revision, ribbon
+part number and cable details remain open for the installed unit.
+[Manufacturer’s family drawing](https://forum.lvgl.io/uploads/short-url/6ENmpXDatkoQVhSF2LzZdWkp76o.pdf#page=6)
+[ESP3D model comparison](https://esp3d.io/esp3d-x/version_2x/documentation/codewiki/board_support_packages/)
+
 The exact-model ESP3D reference identifies an ESP32-S3 driving an 800 × 480
 ST7262 parallel RGB panel and GT911 capacitive touch over I²C. It describes
 a 16 MB flash and 8 MB PSRAM configuration. One full RGB565 frame at that
@@ -74,8 +83,11 @@ Start with read-only synthetic telemetry between the OpenBrew controller and
 display. Use a host-side peer to check message framing, version mismatch,
 truncated messages, timeouts and reconnects before relying on the physical
 link. The controller must start with outputs safe and enforce safety
-independently of the display. The stock Gaggiuino wire protocol and
-compatibility with its installed display firmware remain open questions.
+independently of the display. The exact-model display reference identifies P1 as a UART connector, making
+it the candidate display-side endpoint for J1. The installed cable pin order,
+logic levels, stock Gaggiuino wire protocol and compatibility with its installed
+display firmware remain open questions.
+[ESP3D connector reference](https://www.esp3d.io/esp3d-x/version_2x/hardware/esp32s3-8048s043c/#features)
 
 The immediate evidence needed from the kit is the v4.0 PCB marking or
 supplier schematic revision, the display assembly and ESP32-S3 module
