@@ -80,12 +80,12 @@ pending.
 
 ## First integration milestone
 
-The controller and display will each run OpenBrew firmware. The initial link
-uses nominal 3.3 V UART at 115200 baud, 8N1, and sends read-only telemetry
-from the STM32 to the display. The [protocol and codec](uart-protocol.md)
-cover framing, CRC, version handling and stale telemetry behavior. The
-controller starts with outputs safe and enforces safety independently of the
-display.
+The controller and display each need OpenBrew firmware. The
+[bidirectional machine link](stm32-display-link.md) uses nominal 3.3 V UART
+at 115200 baud, 8N1. The STM32 publishes machine state and accepts requests
+for target temperature, target weight, profile selection, and Stop brew.
+The production controller application is responsible for starting with safe
+outputs and enforcing safety independently of the display.
 
 The exact-model display reference identifies P1 as a UART connector, making
 it the candidate display-side endpoint for J1. The supplied four-conductor

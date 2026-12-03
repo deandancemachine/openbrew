@@ -1,4 +1,5 @@
 #include "openbrew_display.h"
+#include "system_menu.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -48,6 +49,8 @@ struct OpenBrewDisplay {
   bool auxiliary_visible;
   bool shot_visible;
   bool shot_active;
+  OpenBrewSystemMenu system;
+  lv_obj_t *system_button;
   uint32_t shot_second;
   ShotSample samples[HISTORY];
   lv_obj_t *connection;
@@ -143,7 +146,7 @@ static unsigned profile_slot(uint8_t index) {
 
 static void adjust(lv_event_t *event) {
   OpenBrewDisplay *view = lv_event_get_user_data(event);
-  if (!view->current.connected || view->shot_visible || !view->handler) return;
+  if (!view->current.connected || view->current.settings_pending || view->shot_visible || !view->handler) return;
 
   lv_obj_t *target = lv_event_get_target_obj(event);
   const bool temperature = target == view->adjusters[0] || target == view->adjusters[1];
@@ -162,17 +165,27 @@ static void select_profile(lv_event_t *event) {
   const uint16_t selected = lv_dropdown_get_selected(view->profile);
   /* The selection changes on an acknowledged snapshot. */
   lv_dropdown_set_selected(view->profile, (uint16_t)profile_slot(view->current.profile_index));
-  if (view->current.connected && !view->shot_visible && view->handler
+  if (view->current.connected && !view->current.settings_pending && !view->shot_visible && view->handler
       && selected < OPENBREW_PROFILE_COUNT && selected != view->current.profile_index) {
     view->handler(view->context, OPENBREW_SELECT_PROFILE, selected);
   }
 }
 
-static void toggle_aux(lv_event_t *event) {
-  OpenBrewDisplay *view = lv_event_get_user_data(event);
+static void toggle_auxiliary(void *context) {
+  OpenBrewDisplay *view = context;
   view->auxiliary_visible = !view->auxiliary_visible;
   show(view->aux_readings, view->auxiliary_visible);
   lv_label_set_text(view->aux_button_label, view->auxiliary_visible ? "Hide" : "Show");
+  openbrew_system_menu_set_aux(&view->system, view->auxiliary_visible);
+}
+
+static void toggle_aux(lv_event_t *event) {
+  toggle_auxiliary(lv_event_get_user_data(event));
+}
+
+static void open_system(lv_event_t *event) {
+  OpenBrewDisplay *view = lv_event_get_user_data(event);
+  if (!view->shot_visible) openbrew_system_menu_show(&view->system, true);
 }
 
 static void shot_action(lv_event_t *event) {
@@ -364,26 +377,41 @@ static void record_sample(OpenBrewDisplay *view, const OpenBrewDisplaySnapshot *
 }
 
 void openbrew_display_update(OpenBrewDisplay *view, const OpenBrewDisplaySnapshot *snapshot) {
+  const bool new_shot = snapshot->boot_id != view->current.boot_id || snapshot->shot_id != view->current.shot_id;
   view->current = *snapshot;
-  lv_label_set_text(view->connection, snapshot->connected ? "Controller online" : "Controller offline");
-  lv_obj_set_style_text_color(view->connection, lv_color_hex(snapshot->connected ? GREEN : AMBER), 0);
+  const char *connection = snapshot->connected ? "Controller online" : "Controller offline";
+  if (snapshot->connected) {
+    switch (snapshot->notice) {
+      case OPENBREW_DISPLAY_NOTICE_REJECTED: connection = "Request rejected"; break;
+      case OPENBREW_DISPLAY_NOTICE_BUSY: connection = "Controller busy"; break;
+      case OPENBREW_DISPLAY_NOTICE_TIMEOUT: connection = "Request timed out"; break;
+      default: break;
+    }
+  }
+  lv_label_set_text(view->connection, connection);
+  lv_obj_set_style_text_color(view->connection,
+                             lv_color_hex(snapshot->connected && !snapshot->notice ? GREEN : AMBER), 0);
 
   if (snapshot->connected && snapshot->brewing) {
-    if (!view->shot_active || snapshot->elapsed_ms / 1000u < view->shot_second) {
+    if (new_shot || !view->shot_active || snapshot->elapsed_ms / 1000u < view->shot_second) {
       for (unsigned i = 0; i < HISTORY; ++i) view->samples[i].second = UINT32_MAX;
     }
     view->shot_visible = true;
     view->shot_active = true;
     record_sample(view, snapshot);
   } else if (snapshot->connected) {
+    if (view->shot_active && view->system.close_graph_at_brew_off) view->shot_visible = false;
     view->shot_active = false;
   } else if (view->shot_active) {
     for (unsigned i = 0; i < NUM_TRACES; ++i) lv_label_set_text(view->trace_readout[i], "--");
   }
   show(view->idle, !view->shot_visible);
   show(view->brew, view->shot_visible);
+  show(view->system_button, !view->shot_visible);
+  if (view->shot_visible) openbrew_system_menu_show(&view->system, false);
 
-  const bool editable = snapshot->connected && !view->shot_visible && view->handler != NULL;
+  const bool editable = snapshot->connected && !view->shot_visible && view->handler != NULL
+                        && !snapshot->settings_pending;
   for (unsigned i = 0; i < 4; ++i) enable(view->adjusters[i], editable);
   enable(view->profile, editable);
   lv_dropdown_set_selected(view->profile, (uint16_t)profile_slot(snapshot->profile_index));
@@ -427,10 +455,13 @@ OpenBrewDisplay *openbrew_display_create(lv_obj_t *screen,
   lv_obj_t *root = box(screen, 0, 0, 800, 480, BG, 0);
   lv_obj_add_event_cb(root, free_view, LV_EVENT_DELETE, view);
   label(root, "OpenBrew", 24, 21, FONT_TITLE, INK);
+  view->system_button = button(root, "System", 449, 14, 105, 43, CARD);
+  lv_obj_add_event_cb(view->system_button, open_system, LV_EVENT_CLICKED, view);
   view->connection = label(root, "", 0, 0, FONT_LABEL, GREEN);
   lv_obj_align(view->connection, LV_ALIGN_TOP_RIGHT, -24, 27);
   make_idle(view, root);
   make_brew(view, root);
+  openbrew_system_menu_init(&view->system, root, toggle_auxiliary, view);
   openbrew_display_update(view, &view->current);
   return view;
 }

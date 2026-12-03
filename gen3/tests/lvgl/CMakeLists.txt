@@ -11,13 +11,30 @@ set(CONFIG_LV_BUILD_DEMOS OFF CACHE BOOL "")
 set(CONFIG_LV_USE_THORVG_INTERNAL OFF CACHE BOOL "")
 add_subdirectory("${LVGL_SOURCE_DIR}" lvgl)
 
-add_executable(openbrew_display_preview preview.c ../../display/openbrew_display.c)
-target_include_directories(openbrew_display_preview PRIVATE ../../display/include)
-target_compile_features(openbrew_display_preview PRIVATE c_std_99)
-target_link_libraries(openbrew_display_preview PRIVATE lvgl::lvgl)
+add_library(openbrew_display_ui STATIC ../../display/openbrew_display.c ../../display/system_menu.c)
+target_include_directories(openbrew_display_ui PUBLIC ../../display/include)
+target_compile_features(openbrew_display_ui PUBLIC c_std_99)
+target_link_libraries(openbrew_display_ui PUBLIC lvgl::lvgl)
+
+add_executable(openbrew_display_preview preview.c)
+target_link_libraries(openbrew_display_preview PRIVATE openbrew_display_ui)
+
+add_executable(openbrew_machine_link_test machine_link_test.c
+  ../../controller/controller_link.c ../../display/display_link.c
+  ../../common/machine_link.c ../../common/uart_frame.c)
+target_include_directories(openbrew_machine_link_test PRIVATE ../../controller ../../common)
+target_link_libraries(openbrew_machine_link_test PRIVATE openbrew_display_ui)
+
+add_executable(openbrew_uart_v1_test ../test_uart_protocol.c ../../common/uart_protocol.c ../../common/uart_frame.c)
+target_compile_features(openbrew_uart_v1_test PRIVATE c_std_99)
+target_include_directories(openbrew_uart_v1_test PRIVATE ../../common)
 if(NOT MSVC)
-  target_compile_options(openbrew_display_preview PRIVATE -Wall -Wextra -Werror)
+  foreach(target openbrew_display_ui openbrew_display_preview openbrew_machine_link_test openbrew_uart_v1_test)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
+  endforeach()
 endif()
 
 enable_testing()
 add_test(NAME display_interactions COMMAND openbrew_display_preview)
+add_test(NAME machine_link COMMAND openbrew_machine_link_test)
+add_test(NAME uart_v1_regression COMMAND openbrew_uart_v1_test)

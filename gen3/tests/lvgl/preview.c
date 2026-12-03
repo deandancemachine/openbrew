@@ -29,6 +29,7 @@ static void read_touch(lv_indev_t *device, lv_indev_data_t *data) {
 }
 
 static void tap(lv_indev_t *device, int32_t x, int32_t y) {
+  lv_obj_update_layout(lv_screen_active());
   touch.point.x = x;
   touch.point.y = y;
   touch.state = LV_INDEV_STATE_PRESSED;
@@ -114,6 +115,23 @@ int main(void) {
   openbrew_display_update(demo.view, &demo.snapshot);
   screenshot(display, "openbrew-idle.ppm");
   assert(visible_label(screen, "72%"));
+  tap(device, 500, 33);
+  assert(visible_label(screen, "Maintenance"));
+  tap(device, 119, 388);
+  assert(visible_label(screen, "Service history"));
+  assert(visible_label(screen, "Flush and backflush"));
+  assert(visible_label(screen, "Descale"));
+  assert(visible_label(screen, "Pump test"));
+  assert(demo.actions == 0);
+  screenshot(display, "openbrew-maintenance.ppm");
+  tap(device, 121, 192);
+  assert(visible_label(screen, "Water & scale panel"));
+  tap(device, 711, 133);
+  tap(device, 723, 36);
+  assert(!visible_label(screen, "72%"));
+  tap(device, 714, 339);
+  assert(visible_label(screen, "72%"));
+
   assert(visible_label(screen, "0.0 g"));
   lv_obj_t *dropdown = find_widget(screen, &lv_dropdown_class);
   assert(dropdown && lv_dropdown_get_option_count(dropdown) == OPENBREW_PROFILE_COUNT);
@@ -176,6 +194,18 @@ int main(void) {
   openbrew_display_update(demo.view, &demo.snapshot);
   assert(visible_label(screen, "Shot ended"));
   tap(device, 659, 425);
+  assert(visible_label(screen, "Tank water"));
+
+  tap(device, 500, 33);
+  tap(device, 121, 192);
+  tap(device, 711, 329);
+  tap(device, 723, 36);
+  demo.snapshot.brewing = true;
+  demo.snapshot.shot_id++;
+  openbrew_display_update(demo.view, &demo.snapshot);
+  assert(visible_label(screen, "Stop brew"));
+  demo.snapshot.brewing = false;
+  openbrew_display_update(demo.view, &demo.snapshot);
   assert(visible_label(screen, "Tank water"));
 
   demo.snapshot.connected = false;

@@ -30,10 +30,18 @@ typedef enum {
 typedef void (*OpenBrewDisplayActionHandler)(void *context, OpenBrewDisplayAction action,
                                             uint16_t value);
 
+typedef enum {
+  OPENBREW_DISPLAY_NOTICE_NONE,
+  OPENBREW_DISPLAY_NOTICE_REJECTED,
+  OPENBREW_DISPLAY_NOTICE_BUSY,
+  OPENBREW_DISPLAY_NOTICE_TIMEOUT,
+} OpenBrewDisplayNotice;
+
 typedef struct {
   bool connected;
   bool brewing;
   bool stop_pending;
+  bool settings_pending;
   bool temperature_valid;
   bool pressure_valid;
   bool predicted_weight_valid;
@@ -55,6 +63,9 @@ typedef struct {
   uint16_t expected_pressure_mbar;
   /* Expected values correspond to the same elapsed time as the live values. */
   uint32_t elapsed_ms;
+  uint32_t boot_id;
+  uint32_t shot_id;
+  OpenBrewDisplayNotice notice;
 } OpenBrewDisplaySnapshot;
 
 typedef struct OpenBrewDisplay OpenBrewDisplay;

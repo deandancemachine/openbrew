@@ -1,5 +1,8 @@
 # OpenBrew UART protocol v1
 
+The [bidirectional machine link](stm32-display-link.md) uses version 2
+for the current controller and display integration.
+
 The STM32U585 controller and ESP32-8048S043C display run independent
 OpenBrew firmware and share an allocation-free C99 [codec](../gen3/common/uart_protocol.c).
 Version 1 sends read-only telemetry from the STM32 to the ESP32. The
@@ -82,11 +85,10 @@ directory and run the host tests. On Windows, use <code>gcc</code> and an
 ~~~sh
 mkdir -p .pio
 cc -std=c99 -Wall -Wextra -Werror -I gen3/common \
-  gen3/common/uart_protocol.c gen3/tests/test_uart_protocol.c \
+  gen3/common/uart_frame.c gen3/common/uart_protocol.c gen3/tests/test_uart_protocol.c \
   -o .pio/openbrew-uart-tests
 ./.pio/openbrew-uart-tests
 ~~~
 
 The tests check a byte-for-byte reference frame, field limits, corrupted and
-unsupported input, and recovery on the next valid frame. The hardware drivers
-will call the shared codec once their board configurations are verified.
+unsupported input, and recovery on the next valid frame.
