@@ -1,19 +1,24 @@
-<div align="center">
-<b>THIS BRANCH IS FROZEN NO FURTHER DEVELOPMENT HAPPENING OR PULL REQUESTS ACCEPTED</b>
+# OpenBrew
 
-[![Gaggiuino](/images/GAGGIUINO_LOGO_transp.png)](https://gaggiuino.github.io/#/)
-  
-[![Compile Sketch](https://github.com/Zer0-bit/gaggiuino/actions/workflows/compile-sketch.yml/badge.svg)](https://github.com/Zer0-bit/gaggiuino/actions/workflows/compile-sketch.yml)
-[![Discord Chat](https://img.shields.io/discord/890339612441063494)](https://discord.gg/eJTDJA3xfh "Join Discord Help Chat")
-</div>
+OpenBrew is an independent Gaggiuino fork for the Gaggia Classic. The
+development target is the **Peak Coffee PCB v4.0 with STM32U585** and the
+**ESP32-8048S043C** 4.3-inch capacitive display.
 
+The first milestone is an independent controller build and a display test
+screen. The STM32U585 startup and system sources compile for Cortex-M33.
+The next controller milestone is a board-specific build once the production
+hardware details are confirmed. On the display side, start with the
+ESP32-S3 RGB panel and GT911 touch drivers and verify the installed revision
+before selecting its pin map.
 
+[Hardware evidence and bring-up milestones](docs/pcb-v4-compatibility.md)
 
-## Intro
-**Gaggiuino started as an idea to improve an already capable coffee machine while keeping the machine appearance and button functionality as close as possible to the original. An important part is that no internal cables/connectors were modified; all the connections were made by creating splitters using the purchased spade connectors.**
-***
-**For install instructions head to the project [documentation](https://gaggiuino.github.io/#/) section.**
+## Attribution and license
 
-*For project related help join us on [discord](https://discord.gg/eJTDJA3xfh).*
-
-</div>
+The inherited firmware is by [Zer0-bit and Gaggiuino contributors](https://github.com/Zer0-bit/gaggiuino).
+See the [original README](https://github.com/Zer0-bit/gaggiuino/blob/bddc57a63552b921a9f54024e41bc04965fa8dd8/README.md)
+and Git history. OpenBrew adds project documentation and build tooling.
+The upstream [LICENSE](LICENSE) is Creative Commons Attribution-NonCommercial
+4.0 International (CC BY-NC 4.0). It requires attribution and identification
+of changes when sharing and permits use under its NonCommercial terms.
+Third-party dependencies may have separate terms.
