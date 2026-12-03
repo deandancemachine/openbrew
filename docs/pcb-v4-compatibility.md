@@ -71,8 +71,9 @@ unconnected. The display test should show color bars and plot a touch marker
 to check all four corners, axis direction and coordinate scaling. Verify
 flash and PSRAM configuration against the module marking and ask Peak Coffee
 for the installed unit’s supported update and recovery options and documented
-Secure Boot and flash encryption status. Display compilation and panel tests
-are pending.
+Secure Boot and flash encryption status. The [native LVGL view](lvgl-display.md)
+builds and runs on a computer. ESP32-S3 board integration and panel tests are
+pending.
 [Espressif GT911 component](https://components.espressif.com/components/espressif/esp_lcd_touch_gt911)
 [Secure Boot v2](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/secure-boot-v2.html)
 [Flash encryption](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/flash-encryption.html)
