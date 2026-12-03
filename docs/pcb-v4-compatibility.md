@@ -1,73 +1,83 @@
-# Peak Coffee PCB v4 and 4.3-inch display
+# PCB v4.0 and ESP32-8048S043C
 
-The reported kit is a Peak Coffee PCB v4 and a 4.3-inch
-<code>ESP32-8048S043C</code> display for a Gaggia Classic. Peak Coffee
-identifies its v4 controller as STM32U585 and ships the controller and display
-pre-flashed. Gaggiuino's parts list identifies the Gen 3 4.3-inch display
-class as ESP32-S3.
+OpenBrew targets the Peak Coffee STM32U585 controller and the
+<code>ESP32-8048S043C</code> display reported for this Gaggia Classic. Both
+targets can progress independently before the controller-to-display link is
+integrated. The current milestone uses source review, compilation and test
+fixtures on a computer.
+
+## PCB v4.0 controller
+
+Peak Coffee lists the v4 controller as STM32U585. The designer's
+work-in-progress GaggiaBoard v4 schematic names STM32U585CIU6, and ST provides
+the package and alternate-function tables. Treat the schematic as a reference
+for the silicon, UART, sensor and actuator circuits. A production schematic
+or supplier confirmation tied to the actual board revision is still needed
+before declaring a PCB v4.0 pin map.
 [Peak Coffee PCB listing](https://www.peakcoffee.cc/product/gaggiuino-pcb/)
-[Peak Coffee kit listing](https://www.peakcoffee.cc/product/gaggiuino-v4-kit/)
-[Gaggiuino hardware documentation](https://gaggiuino.github.io/)
+[Designer’s v4 schematic](https://github.com/banoz/CoffeeHat/tree/47d08f2ea9fd151b9f994b2859b9594ec646e6f3/Hardware/GaggiaBoard_V4)
+[ST STM32U585 datasheet](https://www.st.com/resource/en/datasheet/stm32u585ci.pdf)
 
-Public references for the <code>ESP32-8048S043C</code> describe an ESP32-S3
-with a 4.3-inch 800 × 480 RGB panel, GT911 capacitive touch, 16 MB flash and
-8 MB PSRAM. Use these as reference specifications and confirm the exact board,
-panel and module revisions before defining a build target for the installed
-screen. The model identifies the display hardware family. The Peak Coffee
-cable wiring, installed firmware protocol and device security state remain
-unknown.
-[Guition module family datasheet](https://www.guition.com/icms/upload/fb081940d6fc11f09850077a33e1404f/FTPData/UEditor/file/2026121/1768961092165/ESP32-4827S043%20Specifications-EN.pdf)
-[ESP3D board reference for ESP32-8048S043C](https://esp3d.io/esp3d-tft/version_1x/hardware/esp32-s3/sunton-43-8048/)
+Peak Coffee’s installation manual identifies **J1 as the display serial
+connector** and labels power, ground, transmit and receive. The designer’s
+reference traces J1 to USART2. This establishes the connector’s intended
+function and a working hypothesis for the peripheral. Verify the production
+connector orientation, signal direction from each end, logic levels and
+cable wiring as a unit. The 5 V supply label describes the power conductor.
+Confirm the serial signal voltage separately.
+[Peak Coffee terminal reference](https://www.peakcoffee.cc/manual/)
+[Designer’s signal schematic](https://github.com/banoz/CoffeeHat/blob/47d08f2ea9fd151b9f994b2859b9594ec646e6f3/Hardware/GaggiaBoard_V4/EAGLE/Exports/GaggiaBoard_V4_s1.png)
 
-The legacy firmware targets the F411 BlackPill. Its controller starts an
-EasyNextion display driver and waits for the Nextion startup message before
-initializing the separate ESP serial link. The legacy web server shares the
-controller's <code>McuComms</code> framing and serializer. That code gives us
-a documented protocol to test with a host-side peer. Stock Gen 3 HMI wire
-protocol and boot compatibility are both unverified.
-[PlatformIO targets](../platformio.ini)
-[Controller setup](../src/gaggiuino.ino)
-[Nextion driver](../src/lcd/nextion.cpp)
-[Shared communications](../lib/Common/mcu_comms.h)
-[Legacy ESP serial peer](../webserver/src/stm_comms/stm_comms.cpp)
+**Verified on the computer.** Arm GNU 9.2.1 compiled ST’s
+<code>startup_stm32u585xx.s</code> and <code>system_stm32u5xx.c</code> with
+<code>-mcpu=cortex-m33 -mthumb -DSTM32U585xx -ffreestanding</code>. The
+startup object identifies Cortex-M33 and exports the reset handler and vector
+table. This is an object-file check. A linked PCB v4.0 image and device boot
+remain separate milestones.
+[STM32CubeU5 v1.9.0](https://github.com/STMicroelectronics/STM32CubeU5/tree/d88042df24f16799957c24f00c2b234c9e306188)
+[Pinned ST device sources](https://github.com/STMicroelectronics/cmsis-device-u5/tree/624374fa1e21ca195d6f2102ac0caaa50d0ea4c8)
 
-## Investigation order
+The next controller step is a minimal STM32CubeU5 target that links using a
+reviewed memory and startup configuration. Record the exact MCU marking,
+clock source, boot and debug configuration, and any reserved flash layout.
+Keep the heater, pump and valve out of the initial target. Before adding
+control code, verify sensor part numbers, output active levels, reset states,
+zero-cross timing and hardware interlocks against production board evidence.
 
-1. **Establish the PCB and model evidence.** Ask Peak Coffee for the
-   exact v4 revision schematic or connector/signal table and the display
-   assembly revision. Record the Gaggia Classic model number,
-   mains region and kit options from existing purchase records or photos.
-   For each future signal mapping record the source and revision, voltage
-   domain, direction, active level and reset state. Leave any unverified
-   field open. The legacy [F4 pin definitions](../src/pindef.h) document
-   the F411 reference.
-2. **Prove the toolchain on a reference target.** Evaluate the ST STM32CubeU5
-   toolchain support for the exact STM32U585 part and compile a minimal
-   reference target. Inventory the legacy clock, timer and interrupt use,
-   watchdog, GPIO and serial initialization, and flash-backed settings.
-   Before creating a v4 board definition, verify the clock source, memory
-   layout, persistence bounds, buses and actuators against revision-specific
-   evidence. Include heater, pump, valve, zero-cross and sensor failure
-   behavior in the controller acceptance tests.
-   [STM32U585 family reference](https://www.st.com/en/microcontrollers-microprocessors/stm32u585ci.html)
-   [STM32CubeU5](https://www.st.com/en/embedded-software/stm32cubeu5.html)
-3. **Confirm the display revision and supported update paths.** Record the module
-   and panel revisions, display and touch controllers, panel timing, flash
-   and PSRAM configuration, backlight interface, and the controller-link
-   connector and electrical specification. Confirm the protocol separately
-   from the connector. Ask the supplier for the stock screen's supported
-   update and recovery options and the status of Secure Boot and flash
-   encryption on that revision. These settings are device-specific.
-   [Espressif Secure Boot v2](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/secure-boot-v2.html)
-   [Espressif flash encryption](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/flash-encryption.html)
-4. **Test the controller and HMI independently.** Start with host fixtures for
-   telemetry, profile encoding, heartbeat timeouts, malformed input and
-   reconnects. The controller must reach a defined safe state even when
-   the HMI is absent at boot. If the stock HMI has limited documentation or
-   no supported path for custom firmware, evaluate an independent OpenBrew
-   HMI against a documented ESP32-8048S043C development unit. Any later hardware
-   validation starts on an isolated low-voltage bench with the machine's
-   heater, pump and valve disconnected.
+## ESP32-8048S043C display
 
-The foundation milestone covers source inspection, host tests, and compile
-checks. Board mappings and a Gen 3 build target depend on the evidence above.
+The exact-model ESP3D reference identifies an ESP32-S3 driving an 800 × 480
+ST7262 parallel RGB panel and GT911 capacitive touch over I²C. It describes
+a 16 MB flash and 8 MB PSRAM configuration. One full RGB565 frame at that
+resolution occupies 750 KiB, so an initial ESP-IDF panel test should use a
+PSRAM framebuffer. These are reference-board specs. Confirm the production
+revision, module memory, panel timing and backlight wiring before selecting
+the board configuration.
+[ESP3D exact-model reference](https://www.esp3d.io/esp3d-x/version_2x/hardware/esp32s3-8048s043c/)
+[Espressif RGB LCD driver](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/lcd/rgb_lcd.html)
+
+Use Espressif’s GT911 component for the first touch test. Start with polling
+because the ESP3D reference describes boards with the GT911 interrupt line
+unconnected. The display test should show color bars and plot a touch marker
+to check all four corners, axis direction and coordinate scaling. Verify
+flash and PSRAM configuration against the module marking and ask Peak Coffee
+for the installed unit’s supported update and recovery options and documented
+Secure Boot and flash encryption status. Display compilation and panel tests
+are pending.
+[Espressif GT911 component](https://components.espressif.com/components/espressif/esp_lcd_touch_gt911)
+[Secure Boot v2](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/secure-boot-v2.html)
+[Flash encryption](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/flash-encryption.html)
+
+## First integration milestone
+
+Start with read-only synthetic telemetry between the OpenBrew controller and
+display. Use a host-side peer to check message framing, version mismatch,
+truncated messages, timeouts and reconnects before relying on the physical
+link. The controller must start with outputs safe and enforce safety
+independently of the display. The stock Gaggiuino wire protocol and
+compatibility with its installed display firmware remain open questions.
+
+The immediate evidence needed from the kit is the v4.0 PCB marking or
+supplier schematic revision, the display assembly and ESP32-S3 module
+markings, and production documentation for the supplied cable. Use existing
+photos or supplier records to establish these details.
