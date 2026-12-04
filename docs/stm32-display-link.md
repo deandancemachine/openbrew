@@ -106,3 +106,16 @@ after 650 ms or when the link becomes stale.
 
 See the [LVGL test instructions](lvgl-display.md#native-preview-and-test)
 for the host tests covering the frame exchange and the display.
+
+## Compile checks
+
+The Gen 3 pull request workflow compiles the UART adapter for Cortex-M33 with
+the STM32U585 device headers from STM32CubeU5 v1.9.0. From the repository root
+run `bash gen3/tests/stm32/compile-adapter.sh /path/to/STM32CubeU5 build/stm32`
+with Arm GNU tools on PATH and the HAL and CMSIS device submodules initialized.
+The HAL template is used only to compile this translation unit.
+
+Full linked firmware builds are pending the controller application (#2) and
+exact display assembly target (#3). Cable continuity and UART operation (#5),
+profile execution on the linked boards (#6), and maintenance operations (#8)
+require separate physical verification.
