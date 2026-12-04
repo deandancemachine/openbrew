@@ -16,8 +16,8 @@ snapshots and emits user requests through a callback.
   target weights. In the inherited defaults, the target weight is dose times
   the profile's preset ratio. The controller retains ownership of each
   profile’s preinfusion, transitions and brew phases.
-  [Default profile definitions](../src/eeprom_data/default_profiles.h)
-  [Target weight calculation](../src/gaggiuino.ino)
+  [Default profile definitions](https://github.com/deandancemachine/openbrew/blob/3b19e86dabae171aa43f3d550e032343c5ee36f8/src/eeprom_data/default_profiles.h)
+  [Target weight calculation](https://github.com/deandancemachine/openbrew/blob/3b19e86dabae171aa43f3d550e032343c5ee36f8/src/gaggiuino.ino)
 
 ## Brewing
 
@@ -78,9 +78,9 @@ repository root, build the memory-framebuffer preview and run the interaction
 test.
 
 ~~~sh
-cmake -S gen3/tests/lvgl -B .pio/lvgl-preview -DLVGL_SOURCE_DIR=/path/to/lvgl
-cmake --build .pio/lvgl-preview
-ctest --test-dir .pio/lvgl-preview --output-on-failure
+cmake -S gen3/tests/lvgl -B build/lvgl-preview -DLVGL_SOURCE_DIR=/path/to/lvgl
+cmake --build build/lvgl-preview
+ctest --test-dir build/lvgl-preview --output-on-failure
 ~~~
 
 The interaction test writes 800 × 480 idle, brewing and Maintenance images

@@ -83,11 +83,11 @@ directory and run the host tests. On Windows, use <code>gcc</code> and an
 <code>.exe</code> output name.
 
 ~~~sh
-mkdir -p .pio
+mkdir -p build
 cc -std=c99 -Wall -Wextra -Werror -I gen3/common \
   gen3/common/uart_frame.c gen3/common/uart_protocol.c gen3/tests/test_uart_protocol.c \
-  -o .pio/openbrew-uart-tests
-./.pio/openbrew-uart-tests
+  -o build/openbrew-uart-tests
+./build/openbrew-uart-tests
 ~~~
 
 The tests check a byte-for-byte reference frame, field limits, corrupted and

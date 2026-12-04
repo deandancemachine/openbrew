@@ -11,7 +11,13 @@ hardware details are confirmed. On the display side, start with the
 ESP32-S3 RGB panel and GT911 touch drivers and verify the installed revision
 before selecting its pin map.
 
-[Hardware evidence and bring-up milestones](docs/pcb-v4-compatibility.md)
+## Development
+
+- [Native LVGL preview and tests](docs/lvgl-display.md#native-preview-and-test)
+- [STM32 UART adapter compile check](docs/stm32-display-link.md#compile-checks)
+- [Hardware evidence and bring-up milestones](docs/pcb-v4-compatibility.md)
+
+The earlier firmware is archived on the [legacy baseline branch](https://github.com/deandancemachine/openbrew/tree/openbrew/legacy-baseline).
 
 ## Attribution and license
 
