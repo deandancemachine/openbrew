@@ -1,0 +1,37 @@
+name: Gen 3 firmware checks
+on:
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: lvgl/lvgl
+          ref: c016f72d4c125098287be5e83c0f1abed4706ee5 # v9.4.0
+          path: dependencies/lvgl
+      - run: cmake -S gen3/tests/lvgl -B build/native -DLVGL_SOURCE_DIR="$GITHUB_WORKSPACE/dependencies/lvgl"
+      - run: cmake --build build/native --parallel 4
+      - run: ctest --test-dir build/native --output-on-failure
+
+  stm32-adapter:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: STMicroelectronics/STM32CubeU5
+          ref: d88042df24f16799957c24f00c2b234c9e306188 # v1.9.0
+          path: dependencies/cube
+          sparse-checkout: Drivers/CMSIS/Include
+      - working-directory: dependencies/cube
+        run: git submodule update --init --depth 1 Drivers/CMSIS/Device/ST/STM32U5xx Drivers/STM32U5xx_HAL_Driver
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - run: bash gen3/tests/stm32/compile-adapter.sh dependencies/cube build/stm32

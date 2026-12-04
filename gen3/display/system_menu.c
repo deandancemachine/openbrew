@@ -52,7 +52,9 @@ static void toggle(lv_event_t *event) {
 
 static void toggle_close_graph(lv_event_t *event) {
   OpenBrewSystemMenu *menu = lv_event_get_user_data(event);
-  menu->close_graph_at_brew_off = !menu->close_graph_at_brew_off;
+  bool enabled = !menu->close_graph_at_brew_off;
+  if (!menu->set_close_graph(menu->context, enabled)) return;
+  menu->close_graph_at_brew_off = enabled;
   lv_obj_t *control = lv_event_get_target_obj(event);
   lv_label_set_text(lv_obj_get_child(control, 0), menu->close_graph_at_brew_off ? "On" : "Off");
 }
@@ -103,8 +105,9 @@ static void close_menu(lv_event_t *event) {
 }
 
 void openbrew_system_menu_init(OpenBrewSystemMenu *menu, lv_obj_t *parent,
-                               void (*toggle_aux)(void *), void *context) {
+                               void (*toggle_aux)(void *), bool (*set_close_graph)(void *, bool), void *context) {
   menu->toggle_aux = toggle_aux;
+  menu->set_close_graph = set_close_graph;
   menu->context = context;
   menu->auxiliary_visible = true;
   menu->root = lv_obj_create(parent);
