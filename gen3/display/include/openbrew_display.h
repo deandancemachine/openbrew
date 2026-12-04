@@ -74,6 +74,17 @@ typedef struct OpenBrewDisplay OpenBrewDisplay;
 OpenBrewDisplay *openbrew_display_create(lv_obj_t *screen,
                                         OpenBrewDisplayActionHandler handler, void *context);
 
+/* A versioned byte stores both local toggles atomically. Board startup owns NVS
+ * initialization. A caller-supplied store must live as long as the view. */
+typedef struct {
+  bool (*load)(void *context, uint8_t *value);
+  bool (*save)(void *context, uint8_t value);
+  void *context;
+} OpenBrewPreferenceStore;
+
+OpenBrewDisplay *openbrew_display_create_with_store(lv_obj_t *screen,
+    OpenBrewDisplayActionHandler handler, void *context, const OpenBrewPreferenceStore *store);
+
 /* Call from the LVGL task. Only acknowledged settings belong in the snapshot. */
 void openbrew_display_update(OpenBrewDisplay *view, const OpenBrewDisplaySnapshot *snapshot);
 

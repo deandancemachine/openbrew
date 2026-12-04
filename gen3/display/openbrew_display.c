@@ -46,6 +46,7 @@ struct OpenBrewDisplay {
   OpenBrewDisplayActionHandler handler;
   void *context;
   OpenBrewDisplaySnapshot current;
+  const OpenBrewPreferenceStore *store;
   bool auxiliary_visible;
   bool shot_visible;
   bool shot_active;
@@ -171,12 +172,30 @@ static void select_profile(lv_event_t *event) {
   }
 }
 
+enum { PREF_V1 = 0x10, PREF_AUX = 1, PREF_CLOSE_GRAPH = 2 };
+
+static bool save_preferences(OpenBrewDisplay *view, bool auxiliary, bool close_graph) {
+  uint8_t value = PREF_V1 | (auxiliary ? PREF_AUX : 0) | (close_graph ? PREF_CLOSE_GRAPH : 0);
+  return !view->store || view->store->save(view->store->context, value);
+}
+
+static bool set_close_graph(void *context, bool enabled) {
+  OpenBrewDisplay *view = context;
+  return save_preferences(view, view->auxiliary_visible, enabled);
+}
+
+static void show_auxiliary(OpenBrewDisplay *view, bool visible) {
+  view->auxiliary_visible = visible;
+  show(view->aux_readings, visible);
+  lv_label_set_text(view->aux_button_label, visible ? "Hide" : "Show");
+  openbrew_system_menu_set_aux(&view->system, visible);
+}
+
 static void toggle_auxiliary(void *context) {
   OpenBrewDisplay *view = context;
-  view->auxiliary_visible = !view->auxiliary_visible;
-  show(view->aux_readings, view->auxiliary_visible);
-  lv_label_set_text(view->aux_button_label, view->auxiliary_visible ? "Hide" : "Show");
-  openbrew_system_menu_set_aux(&view->system, view->auxiliary_visible);
+  bool visible = !view->auxiliary_visible;
+  if (save_preferences(view, visible, view->system.close_graph_at_brew_off))
+    show_auxiliary(view, visible);
 }
 
 static void toggle_aux(lv_event_t *event) {
@@ -447,11 +466,22 @@ static void free_view(lv_event_t *event) {
 
 OpenBrewDisplay *openbrew_display_create(lv_obj_t *screen,
                                         OpenBrewDisplayActionHandler handler, void *context) {
+#ifdef ESP_PLATFORM
+  extern const OpenBrewPreferenceStore openbrew_nvs_store;
+  return openbrew_display_create_with_store(screen, handler, context, &openbrew_nvs_store);
+#else
+  return openbrew_display_create_with_store(screen, handler, context, NULL);
+#endif
+}
+
+OpenBrewDisplay *openbrew_display_create_with_store(lv_obj_t *screen,
+    OpenBrewDisplayActionHandler handler, void *context, const OpenBrewPreferenceStore *store) {
+  if (store && (!store->load || !store->save)) return NULL;
   OpenBrewDisplay *view = lv_malloc_zeroed(sizeof(*view));
   if (!view) return NULL;
   view->handler = handler;
   view->context = context;
-  view->auxiliary_visible = true;
+  view->store = store;
   lv_obj_t *root = box(screen, 0, 0, 800, 480, BG, 0);
   lv_obj_add_event_cb(root, free_view, LV_EVENT_DELETE, view);
   label(root, "OpenBrew", 24, 21, FONT_TITLE, INK);
@@ -461,7 +491,12 @@ OpenBrewDisplay *openbrew_display_create(lv_obj_t *screen,
   lv_obj_align(view->connection, LV_ALIGN_TOP_RIGHT, -24, 27);
   make_idle(view, root);
   make_brew(view, root);
-  openbrew_system_menu_init(&view->system, root, toggle_auxiliary, view);
+  openbrew_system_menu_init(&view->system, root, toggle_auxiliary, set_close_graph, view);
+  uint8_t value;
+  if (!store || !store->load(store->context, &value) || (value & 0xfc) != PREF_V1)
+    value = PREF_V1 | PREF_AUX;
+  view->system.close_graph_at_brew_off = (value & PREF_CLOSE_GRAPH) != 0;
+  show_auxiliary(view, (value & PREF_AUX) != 0);
   openbrew_display_update(view, &view->current);
   return view;
 }

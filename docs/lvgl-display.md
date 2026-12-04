@@ -46,7 +46,13 @@ documentation. [User manual](https://gaggiuino.github.io/#/learning/user-manual-
 
 **Water & scale panel** controls whether the two idle readings are visible.
 **Close graph at brew off** returns to idle after the controller confirms
-the shot ended. Both preferences last for the current display session.
+the shot ended. The display owns both switches. The panel defaults to visible and automatic
+graph closing defaults to off. On ESP-IDF, initialize NVS before creating
+the display. Each successful change commits both flags in one versioned byte
+in the `openbrew_ui` namespace under `preferences`. Missing or invalid
+records select the defaults. If a write fails, the control keeps its previous
+value. Both switches work while the controller is offline. Native callers can
+supply storage with `openbrew_display_create_with_store`.
 Maintenance lists service history, flush and backflush, descale, and
 pump, valve and LED tests. Entries marked **Backend required** are
 unavailable until their display or controller services are implemented.
