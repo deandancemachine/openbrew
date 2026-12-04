@@ -34,8 +34,6 @@ jobs:
     name: Compilation
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      BUILD_WRAPPER_OUT_DIR: build_wrapper_output_directory # Directory where build-wrapper output will be placed
     strategy:
       fail-fast: false
       matrix:
@@ -46,24 +44,14 @@ jobs:
             command: "scales-calibration-stlink"
     steps:
       - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
       - uses: actions/setup-python@v4
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
-      - name: Install sonar-scanner
-        uses: SonarSource/sonarcloud-github-c-cpp@v1
-      - name: Run build-wrapper on ${{ matrix.environment.name }}
+      - name: Build ${{ matrix.environment.name }}
         run: |
-          build-wrapper-linux-x86-64 --out-dir ${{ env.BUILD_WRAPPER_OUT_DIR }} pio run -e ${{ matrix.environment.command }}
+          pio run -e ${{ matrix.environment.command }}
         env:
           PLATFORMIO_BUILD_SRC_FLAGS: -Wdouble-promotion -Wall -Werror
-      - name: Run sonar-scanner
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          sonar-scanner --define sonar.cfamily.build-wrapper-output="${{ env.BUILD_WRAPPER_OUT_DIR }}"
 
   unit-tests:
     name: Unit Tests

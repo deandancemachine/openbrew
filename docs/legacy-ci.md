@@ -56,8 +56,7 @@ check.
    Keep local <code>extra_defines.ini</code> out of the baseline runs.
 
 The inherited [Compile Sketch workflow](../.github/workflows/compile-sketch.yml)
-uses upstream branch filters and a SonarCloud credential for its analysis
-step. The planned workflow can use the existing tests with a plain compiler
-and PlatformIO. Review the inherited lint/static analysis jobs separately
+uses upstream branch filters and runs the legacy compilation, native unit
+tests, and static analysis through PlatformIO. Review the inherited lint/static analysis jobs separately
 once the baseline compiles because the current clang-tidy flags include
 <code>--fix</code>.
