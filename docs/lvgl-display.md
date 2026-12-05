@@ -87,3 +87,34 @@ The interaction test writes 800 × 480 idle, brewing and Maintenance images
 as PPM files in the build directory. The machine-link test exchanges actual
 wire frames with a simulated controller. The v1 test covers the original
 read-only frame.
+
+## Host profile simulation
+
+The native suite includes `profile_simulation` for issue #6. Build the
+native suite as above, then run
+`ctest --test-dir build/lvgl-preview -R profile_simulation --output-on-failure`.
+The simulator lives under `gen3/tests/profiles` and is built only by the
+native test project.
+
+The fixtures drive the five profile IDs with elapsed time and supplied
+pressure, water, weight, and flow readings. The phase table follows the
+archived builder for default recipes, including the optional ramp,
+holds, and immediate transitions. Completion uses the archived weight
+prediction rule with fixture-provided readings. Basket prefill is off in
+the archived defaults.
+[Default recipes](https://github.com/deandancemachine/openbrew/blob/3b19e86dabae171aa43f3d550e032343c5ee36f8/src/eeprom_data/default_profiles.h)
+[Phase assembly](https://github.com/deandancemachine/openbrew/blob/3b19e86dabae171aa43f3d550e032343c5ee36f8/src/gaggiuino.ino#L503)
+[Phase advancement and weight completion](https://github.com/deandancemachine/openbrew/blob/3b19e86dabae171aa43f3d550e032343c5ee36f8/lib/Common/profiling_phases.cpp)
+
+The encoded state carries the confirmed temperature setpoint and the
+reference for a pressure-controlled phase. Flow and release phases leave
+the pressure trace blank. Weight targets remain completion thresholds,
+so the expected weight trace has gaps. The simulated controller confirms
+settings while idle, rejects a Stop request for an earlier shot, and
+acknowledges an active Stop before clearing the brewing state on the next
+simulation step. Settings validation in this fixture checks that values are
+positive and fit the protocol fields.
+
+The STM32 application still needs the production measurements, controller
+limits, and safe Stop implementation in #2. End-to-end validation depends
+on the verified board link in #5. The simulation exercises no actuator outputs.
