@@ -58,6 +58,28 @@ pump, valve and LED tests. Entries marked **Backend required** are
 unavailable until their display or controller services are implemented.
 Maintenance pages send no machine commands.
 
+### Host maintenance tests
+
+The native test suite exercises a simulated controller for issue #8.
+From the [native test build directory](#native-preview-and-test), run
+`ctest -R maintenance_simulation --output-on-failure`. The fixtures supply
+capabilities, interlocks, fault and brew state, and the simulated clock.
+Heartbeat and run intervals are fixture values.
+
+The controller assigns a run ID to each accepted start. Requests carry a
+boot ID, display session, and sequence number. Repeating the latest
+identical request replays its reply. An earlier request or a cancellation
+for another run cannot change an active operation. A run terminates on
+completion, cancellation, a fault or interlock loss, timeout, or display
+disconnect or heartbeat expiry. A delayed tick uses the earlier deadline
+if both elapsed, with link loss winning a tie. Each terminal run adds one
+entry to the in-memory history, which keeps the latest eight entries.
+
+The simulator links only into the native test. Issue #2 still needs the
+board application and verified interlocks. Issue #8 needs the production
+maintenance protocol and display integration, persistent history, and
+bench confirmation of safe outputs for each operation and failure path.
+
 ## Integration
 
 The [UART machine link](stm32-display-link.md) connects the view to the STM32.
