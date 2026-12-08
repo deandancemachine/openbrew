@@ -1,7 +1,7 @@
 # STM32U585 and ESP32 display link
 
-OpenBrew uses a bidirectional UART between the PCB v4.0 STM32U585 and the
-ESP32-8048S043C. Both boards run OpenBrew firmware. The [shared C codec](../gen3/common/machine_link.c)
+OpenBrew's bidirectional UART protocol targets the PCB v4.0 STM32U585
+and the ESP32-S3 display. The [shared C codec](../gen3/common/machine_link.c)
 uses fixed fields, COBS framing and CRC-16. The link uses nominal 3.3 V
 signaling, 115200 baud, 8 data bits, no parity, one stop bit, and no flow
 control. The candidate connectors and wiring evidence are tracked in the

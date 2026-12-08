@@ -1,15 +1,15 @@
 # OpenBrew
 
 OpenBrew is an independent Gaggiuino fork for the Gaggia Classic. The
-development target is the **Peak Coffee PCB v4.0 with STM32U585** and the
-**ESP32-8048S043C** 4.3-inch capacitive display.
+development target is the **Peak Coffee PCB v4.0 with STM32U585** and
+an **800 × 480 ESP32-S3** display. Guition's **ESP32-8048S043C_I** is
+the current display reference.
 
 The first milestone is an independent controller build and a display test
 screen. The STM32U585 startup and system sources compile for Cortex-M33.
 The next controller milestone is a board-specific build once the production
-hardware details are confirmed. On the display side, start with the
-ESP32-S3 RGB panel and GT911 touch drivers and verify the installed revision
-before selecting its pin map.
+hardware details are confirmed. The ESP32-S3 test app builds with a
+memory display while the installed panel revision and pin map are verified.
 
 ## Development
 

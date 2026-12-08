@@ -1,7 +1,7 @@
 # OpenBrew LVGL display
 
 The <code>gen3/display</code> ESP-IDF component provides an 800 × 480
-LVGL 9.4.0 view for the ESP32-8048S043C. The ESP-IDF board application
+LVGL 9.4.0 view for the ESP32-S3. The ESP-IDF board application
 supplies the panel, touch input and LVGL task. The view receives controller
 snapshots and emits user requests through a callback.
 
@@ -126,6 +126,7 @@ Issue #3 still needs evidence for the exact display assembly, RGB panel
 timings, touch controller, backlight and connector routing. Device boot,
 touch alignment, NVS persistence across a reset and the physical STM32
 link need bench verification.
+[Guition display evidence](pcb-v4-compatibility.md#guition-esp32-8048s043c_i-display-reference)
 
 ## Native preview and test
 
