@@ -92,6 +92,41 @@ brew stop behavior. It supplies the expected values for the active phase.
 Enable LVGL charts, dropdowns, and Montserrat fonts at 20, 28 and 44 px
 for the intended display layout. Run display updates on the LVGL task.
 
+## ESP32-S3 compile and link check
+
+The SDK checkpoint in `gen3/tests/esp32s3` uses
+[ESP-IDF v5.4.4](https://github.com/espressif/esp-idf/releases/tag/v5.4.4)
+at `296b6eab9445fd720e71aecab961e2d3fbca9944`. The
+[dependency lock](../gen3/tests/esp32s3/dependencies.lock) records LVGL
+9.4.0 and its registry content hash. The Gen 3 CI job builds with the
+official Espressif container pinned by digest.
+
+With the SDK and ESP32-S3 tools installed, run from the repository root.
+
+~~~sh
+. /path/to/esp-idf-v5.4.4/export.sh
+idf.py -C gen3/tests/esp32s3 -B "$PWD/build/esp32s3" build
+git diff --exit-code -- gen3/tests/esp32s3/dependencies.lock
+~~~
+
+The app links the display's NVS-backed creation path and the ESP-IDF UART
+driver. LVGL renders an 800 × 480 logical screen in strips into a memory
+buffer. The stub flush acknowledges each strip. A synthetic peer
+feeds state frames through UART1 internal loopback. This fixture uses no
+external UART or panel pin assignments.
+
+The cloud build produced an Xtensa ELF and a 617,808-byte application
+image with Espressif's Xtensa GCC 14.2.0. A clean Ninja build fetched
+the locked LVGL component and left the lock unchanged. The linked ELF
+contains `openbrew_display_create`, `openbrew_nvs_store`, NVS read and
+write symbols, and `openbrew_esp32_uart_init` and
+`openbrew_esp32_uart_poll`.
+
+Issue #3 still needs evidence for the exact display assembly, RGB panel
+timings, touch controller, backlight and connector routing. Device boot,
+touch alignment, NVS persistence across a reset and the physical STM32
+link need bench verification.
+
 ## Native preview and test
 
 With CMake and a C/C++ compiler available, use a checkout of
