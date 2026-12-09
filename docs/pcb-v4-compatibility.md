@@ -27,21 +27,42 @@ Confirm the serial signal voltage separately.
 [Peak Coffee terminal reference](https://www.peakcoffee.cc/manual/)
 [Designer’s signal schematic](https://github.com/banoz/CoffeeHat/blob/47d08f2ea9fd151b9f994b2859b9594ec646e6f3/Hardware/GaggiaBoard_V4/EAGLE/Exports/GaggiaBoard_V4_s1.png)
 
-**Verified on the computer.** Arm GNU 9.2.1 compiled ST’s
-<code>startup_stm32u585xx.s</code> and <code>system_stm32u5xx.c</code> with
-<code>-mcpu=cortex-m33 -mthumb -DSTM32U585xx -ffreestanding</code>. The
-startup object identifies Cortex-M33 and exports the reset handler and vector
-table. This is an object-file check. A linked PCB v4.0 image and device boot
-remain separate milestones.
-[STM32CubeU5 v1.9.0](https://github.com/STMicroelectronics/STM32CubeU5/tree/d88042df24f16799957c24f00c2b234c9e306188)
-[Pinned ST device sources](https://github.com/STMicroelectronics/cmsis-device-u5/tree/624374fa1e21ca195d6f2102ac0caaa50d0ea4c8)
+### STM32U585 reference link check
 
-The next controller step is a minimal STM32CubeU5 target that links using a
-reviewed memory and startup configuration. Record the exact MCU marking,
-clock source, boot and debug configuration, and any reserved flash layout.
-Keep the heater, pump and valve out of the initial target. Before adding
-control code, verify sensor part numbers, output active levels, reset states,
-zero-cross timing and hardware interlocks against production board evidence.
+With Arm GNU tools on PATH, Python 3, and the CubeU5 CMSIS device
+submodule initialized, run this command from the repository root.
+
+~~~sh
+bash gen3/controller/reference/build.sh /path/to/STM32CubeU5 build/stm32u585-reference
+~~~
+
+The check builds `stm32u585-reference.elf` and `stm32u585-reference.map` from
+the pinned vendor reset handler, vector table, and `SystemInit`. The
+fixture uses Cortex-M33 Thumb and soft-float. The reference linker script
+uses the first 64 KiB of each of the non-secure address windows for flash
+and SRAM1. The startup assumes the reset mapping provides the flash vector
+table and access to SRAM1. The vendor code resets the core clock
+configuration to its MSI defaults and points VTOR at the flash origin.
+The freestanding C fixture leaves interrupts and machine peripherals
+unconfigured and waits after writing a volatile SRAM canary.
+The C-runtime hook is empty and the linker rejects constructors.
+[STM32CubeU5 v1.9.0](https://github.com/STMicroelectronics/STM32CubeU5/tree/d88042df24f16799957c24f00c2b234c9e306188) · [Pinned ST device sources](https://github.com/STMicroelectronics/cmsis-device-u5/tree/624374fa1e21ca195d6f2102ac0caaa50d0ea4c8)
+
+A cloud build with Arm GNU 13.3.Rel1 passed the ELF layout check. The
+vector table begins at `0x08000000`, with an initial stack pointer of
+`0x20010000`. The ELF entry and reset vector both point to Thumb address
+`0x08000239`. The four-byte `.data` initializer loads from `0x080002e0`
+to `0x20000000`. Four bytes of `.bss` start at `0x20000004` without
+stored contents. Gen 3 CI runs the same layout check after the independent
+UART adapter compile.
+
+Production needs the exact Peak Coffee board revision and MCU marking,
+verified clock and reset configuration, debug and boot settings, security
+and option-byte state, and any reserved flash regions. Board initialization,
+physical UART routing, and bench startup verification remain part of
+issue #2. Sensor assignments, active levels, reset states, zero-cross timing,
+and interlocks need verification before machine outputs are enabled.
+[Controller issue](https://github.com/deandancemachine/openbrew/issues/2)
 
 ## Guition ESP32-8048S043C_I display reference
 

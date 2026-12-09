@@ -115,6 +115,10 @@ run `bash gen3/tests/stm32/compile-adapter.sh /path/to/STM32CubeU5 build/stm32`
 with Arm GNU tools on PATH and the HAL and CMSIS device submodules initialized.
 The HAL template is used only to compile this translation unit.
 
+The same CI job links and checks a separate device-only STM32U585 ELF
+using the pinned vendor startup. Its linker windows are for the reference
+check. [STM32U585 reference link check](pcb-v4-compatibility.md#stm32u585-reference-link-check)
+
 Full linked firmware builds are pending the controller application (#2) and
 exact display assembly target (#3). Cable continuity and UART operation (#5),
 profile execution on the linked boards (#6), and maintenance operations (#8)
