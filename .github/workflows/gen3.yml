@@ -68,5 +68,8 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           xtensa-esp32s3-elf-gcc --version
+          lock=gen3/tests/esp32s3/dependencies.lock
+          mkdir -p build
+          cp "$lock" build/esp32s3-dependencies.lock.before
           idf.py -C gen3/tests/esp32s3 -B "$GITHUB_WORKSPACE/build/esp32s3" build
-          git diff --exit-code -- gen3/tests/esp32s3/dependencies.lock
+          diff -u build/esp32s3-dependencies.lock.before "$lock"
