@@ -19,7 +19,24 @@ jobs:
           path: dependencies/lvgl
       - run: cmake -S gen3/tests/lvgl -B build/native -DLVGL_SOURCE_DIR="$GITHUB_WORKSPACE/dependencies/lvgl"
       - run: cmake --build build/native --parallel 4
-      - run: ctest --test-dir build/native --output-on-failure
+      - name: Run native tests and record compiler versions
+        shell: bash
+        run: |
+          {
+            cc --version
+            c++ --version
+            ctest --test-dir build/native --verbose --output-on-failure
+          } 2>&1 | tee build/native/ctest.log
+      - name: Upload native test log and stock display previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: openbrew-native-checks
+          if-no-files-found: error
+          path: |
+            build/native/ctest.log
+            build/native/openbrew-idle.ppm
+            build/native/openbrew-brewing.ppm
+            build/native/openbrew-maintenance.ppm
 
   stm32-adapter:
     runs-on: ubuntu-24.04
@@ -34,7 +51,10 @@ jobs:
       - working-directory: dependencies/cube
         run: git submodule update --init --depth 1 Drivers/CMSIS/Device/ST/STM32U5xx Drivers/STM32U5xx_HAL_Driver
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
-      - run: bash gen3/tests/stm32/compile-adapter.sh dependencies/cube build/stm32
+      - name: Compile the STM32 UART adapter
+        run: |
+          arm-none-eabi-gcc --version
+          bash gen3/tests/stm32/compile-adapter.sh dependencies/cube build/stm32
       - name: Link the STM32U585 reference and check ELF placement
         run: bash gen3/controller/reference/build.sh dependencies/cube build/stm32u585-reference
 
@@ -47,5 +67,6 @@ jobs:
         shell: bash
         run: |
           . "$IDF_PATH/export.sh"
+          xtensa-esp32s3-elf-gcc --version
           idf.py -C gen3/tests/esp32s3 -B "$GITHUB_WORKSPACE/build/esp32s3" build
           git diff --exit-code -- gen3/tests/esp32s3/dependencies.lock
