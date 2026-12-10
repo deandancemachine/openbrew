@@ -3,8 +3,8 @@
 The [bidirectional machine link](stm32-display-link.md) uses version 2
 for the current controller and display integration.
 
-The STM32U585 controller and ESP32-8048S043C display run independent
-OpenBrew firmware and share an allocation-free C99 [codec](../gen3/common/uart_protocol.c).
+The independent STM32U585 and ESP32-S3 OpenBrew firmware targets
+share an allocation-free C99 [codec](../gen3/common/uart_protocol.c).
 Version 1 sends read-only telemetry from the STM32 to the ESP32. The
 controller reports status on its own and runs its machine and safety logic
 independently of the link.
@@ -16,11 +16,11 @@ independently of the link.
 | Signal level | Nominal 3.3 V single-ended logic with a common signal ground |
 | UART | 115200 baud, 8 data bits, no parity, 1 stop bit (8N1) |
 | Flow control | Disabled in hardware and software |
-| Candidate connectors | Controller PCB v4.0 J1 and ESP32-8048S043C P1 |
+| Candidate connectors | PCB v4.0 J1 and a display UART header pending confirmation |
 
-The 5 V conductor in the display harness is the power supply. Before powered
-bench testing, confirm the cable’s keyed positions and that both receivers’
-limits match the levels delivered by the actual board revisions.
+The 5 V label on the controller connector denotes its supply. Before
+powered bench testing, verify the supplied harness and confirm the UART
+signal levels against both receiver limits.
 [Controller and display evidence](pcb-v4-compatibility.md)
 
 ## On the wire
@@ -83,11 +83,11 @@ directory and run the host tests. On Windows, use <code>gcc</code> and an
 <code>.exe</code> output name.
 
 ~~~sh
-mkdir -p .pio
+mkdir -p build
 cc -std=c99 -Wall -Wextra -Werror -I gen3/common \
   gen3/common/uart_frame.c gen3/common/uart_protocol.c gen3/tests/test_uart_protocol.c \
-  -o .pio/openbrew-uart-tests
-./.pio/openbrew-uart-tests
+  -o build/openbrew-uart-tests
+./build/openbrew-uart-tests
 ~~~
 
 The tests check a byte-for-byte reference frame, field limits, corrupted and

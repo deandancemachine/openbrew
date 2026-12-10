@@ -1,0 +1,75 @@
+name: Gen 3 firmware checks
+on:
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: lvgl/lvgl
+          ref: c016f72d4c125098287be5e83c0f1abed4706ee5 # v9.4.0
+          path: dependencies/lvgl
+      - run: cmake -S gen3/tests/lvgl -B build/native -DLVGL_SOURCE_DIR="$GITHUB_WORKSPACE/dependencies/lvgl"
+      - run: cmake --build build/native --parallel 4
+      - name: Run native tests and record compiler versions
+        shell: bash
+        run: |
+          {
+            cc --version
+            c++ --version
+            ctest --test-dir build/native --verbose --output-on-failure
+          } 2>&1 | tee build/native/ctest.log
+      - name: Upload native test log and stock display previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: openbrew-native-checks
+          if-no-files-found: error
+          path: |
+            build/native/ctest.log
+            build/native/openbrew-idle.ppm
+            build/native/openbrew-brewing.ppm
+            build/native/openbrew-maintenance.ppm
+
+  stm32-adapter:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: STMicroelectronics/STM32CubeU5
+          ref: d88042df24f16799957c24f00c2b234c9e306188 # v1.9.0
+          path: dependencies/cube
+          sparse-checkout: Drivers/CMSIS/Include
+      - working-directory: dependencies/cube
+        run: git submodule update --init --depth 1 Drivers/CMSIS/Device/ST/STM32U5xx Drivers/STM32U5xx_HAL_Driver
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Compile the STM32 UART adapter
+        run: |
+          arm-none-eabi-gcc --version
+          bash gen3/tests/stm32/compile-adapter.sh dependencies/cube build/stm32
+      - name: Link the STM32U585 reference and check ELF placement
+        run: bash gen3/controller/reference/build.sh dependencies/cube build/stm32u585-reference
+
+  esp32s3-link:
+    runs-on: ubuntu-24.04
+    container: espressif/idf:v5.4.4@sha256:9ce51d4ace496845678065dc86f8e55fb9c25fc9f01f45597042afa7ed546926
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and link the ESP32-S3 display check
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          xtensa-esp32s3-elf-gcc --version
+          lock=gen3/tests/esp32s3/dependencies.lock
+          mkdir -p build
+          cp "$lock" build/esp32s3-dependencies.lock.before
+          idf.py -C gen3/tests/esp32s3 -B "$GITHUB_WORKSPACE/build/esp32s3" build
+          diff -u build/esp32s3-dependencies.lock.before "$lock"

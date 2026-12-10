@@ -1,7 +1,7 @@
 # STM32U585 and ESP32 display link
 
-OpenBrew uses a bidirectional UART between the PCB v4.0 STM32U585 and the
-ESP32-8048S043C. Both boards run OpenBrew firmware. The [shared C codec](../gen3/common/machine_link.c)
+OpenBrew's bidirectional UART protocol targets the PCB v4.0 STM32U585
+and the ESP32-S3 display. The [shared C codec](../gen3/common/machine_link.c)
 uses fixed fields, COBS framing and CRC-16. The link uses nominal 3.3 V
 signaling, 115200 baud, 8 data bits, no parity, one stop bit, and no flow
 control. The candidate connectors and wiring evidence are tracked in the
@@ -106,3 +106,20 @@ after 650 ms or when the link becomes stale.
 
 See the [LVGL test instructions](lvgl-display.md#native-preview-and-test)
 for the host tests covering the frame exchange and the display.
+
+## Compile checks
+
+The Gen 3 pull request workflow compiles the UART adapter for Cortex-M33 with
+the STM32U585 device headers from STM32CubeU5 v1.9.0. From the repository root
+run `bash gen3/tests/stm32/compile-adapter.sh /path/to/STM32CubeU5 build/stm32`
+with Arm GNU tools on PATH and the HAL and CMSIS device submodules initialized.
+The HAL template is used only to compile this translation unit.
+
+The same CI job links and checks a separate device-only STM32U585 ELF
+using the pinned vendor startup. Its linker windows are for the reference
+check. [STM32U585 reference link check](pcb-v4-compatibility.md#stm32u585-reference-link-check)
+
+Full linked firmware builds are pending the controller application (#2) and
+exact display assembly target (#3). Cable continuity and UART operation (#5),
+profile execution on the linked boards (#6), and maintenance operations (#8)
+require separate physical verification.

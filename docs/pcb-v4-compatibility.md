@@ -1,10 +1,9 @@
-# PCB v4.0 and ESP32-8048S043C
+# PCB v4.0 and the Guition display reference
 
-OpenBrew targets the Peak Coffee STM32U585 controller and the
-selected <code>ESP32-8048S043C</code> display for this Gaggia Classic. Both
-targets can progress independently before the controller-to-display link is
-integrated. The current milestone uses source review, compilation and test
-fixtures on a computer.
+OpenBrew targets the Peak Coffee STM32U585 controller and an 800 × 480
+ESP32-S3 display. Guition's ESP32-8048S043C_I is the current display
+reference. The controller and display can progress independently before
+the physical link is verified.
 
 ## PCB v4.0 controller
 
@@ -28,55 +27,86 @@ Confirm the serial signal voltage separately.
 [Peak Coffee terminal reference](https://www.peakcoffee.cc/manual/)
 [Designer’s signal schematic](https://github.com/banoz/CoffeeHat/blob/47d08f2ea9fd151b9f994b2859b9594ec646e6f3/Hardware/GaggiaBoard_V4/EAGLE/Exports/GaggiaBoard_V4_s1.png)
 
-**Verified on the computer.** Arm GNU 9.2.1 compiled ST’s
-<code>startup_stm32u585xx.s</code> and <code>system_stm32u5xx.c</code> with
-<code>-mcpu=cortex-m33 -mthumb -DSTM32U585xx -ffreestanding</code>. The
-startup object identifies Cortex-M33 and exports the reset handler and vector
-table. This is an object-file check. A linked PCB v4.0 image and device boot
-remain separate milestones.
-[STM32CubeU5 v1.9.0](https://github.com/STMicroelectronics/STM32CubeU5/tree/d88042df24f16799957c24f00c2b234c9e306188)
-[Pinned ST device sources](https://github.com/STMicroelectronics/cmsis-device-u5/tree/624374fa1e21ca195d6f2102ac0caaa50d0ea4c8)
+### STM32U585 reference link check
 
-The next controller step is a minimal STM32CubeU5 target that links using a
-reviewed memory and startup configuration. Record the exact MCU marking,
-clock source, boot and debug configuration, and any reserved flash layout.
-Keep the heater, pump and valve out of the initial target. Before adding
-control code, verify sensor part numbers, output active levels, reset states,
-zero-cross timing and hardware interlocks against production board evidence.
+With Arm GNU tools on PATH, Python 3, and the CubeU5 CMSIS device
+submodule initialized, run this command from the repository root.
 
-## ESP32-8048S043C display
+~~~sh
+bash gen3/controller/reference/build.sh /path/to/STM32CubeU5 build/stm32u585-reference
+~~~
 
-Use the <code>ESP32-8048S043C</code> 800 × 480 profile for OpenBrew. The
-manufacturer’s 4.3-inch family drawing carries an <code>ESP32-4827S043</code>
-silkscreen. The exact-model ESP3D reference distinguishes the 800 × 480
-<code>8048S043C</code> from the 480 × 272 <code>4827S043C</code>. Use the
-selected model’s reference for display development. PCB revision, ribbon
-part number and cable details remain open for the installed unit.
-[Manufacturer’s family drawing](https://forum.lvgl.io/uploads/short-url/6ENmpXDatkoQVhSF2LzZdWkp76o.pdf#page=6)
-[ESP3D model comparison](https://esp3d.io/esp3d-x/version_2x/documentation/codewiki/board_support_packages/)
+The check builds `stm32u585-reference.elf` and `stm32u585-reference.map` from
+the pinned vendor reset handler, vector table, and `SystemInit`. The
+fixture uses Cortex-M33 Thumb and soft-float. The reference linker script
+uses the first 64 KiB of each of the non-secure address windows for flash
+and SRAM1. The startup assumes the reset mapping provides the flash vector
+table and access to SRAM1. The vendor code resets the core clock
+configuration to its MSI defaults and points VTOR at the flash origin.
+The freestanding C fixture leaves interrupts and machine peripherals
+unconfigured and waits after writing a volatile SRAM canary.
+The C-runtime hook is empty and the linker rejects constructors.
+[STM32CubeU5 v1.9.0](https://github.com/STMicroelectronics/STM32CubeU5/tree/d88042df24f16799957c24f00c2b234c9e306188) · [Pinned ST device sources](https://github.com/STMicroelectronics/cmsis-device-u5/tree/624374fa1e21ca195d6f2102ac0caaa50d0ea4c8)
 
-The exact-model ESP3D reference identifies an ESP32-S3 driving an 800 × 480
-ST7262 parallel RGB panel and GT911 capacitive touch over I²C. It describes
-a 16 MB flash and 8 MB PSRAM configuration. One full RGB565 frame at that
-resolution occupies 750 KiB, so an initial ESP-IDF panel test should use a
-PSRAM framebuffer. These are reference-board specs. Confirm the production
-revision, module memory, panel timing and backlight wiring before selecting
-the board configuration.
-[ESP3D exact-model reference](https://www.esp3d.io/esp3d-x/version_2x/hardware/esp32s3-8048s043c/)
-[Espressif RGB LCD driver](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/lcd/rgb_lcd.html)
+A cloud build with Arm GNU 13.3.Rel1 passed the ELF layout check. The
+vector table begins at `0x08000000`, with an initial stack pointer of
+`0x20010000`. The ELF entry and reset vector both point to Thumb address
+`0x08000239`. The four-byte `.data` initializer loads from `0x080002e0`
+to `0x20000000`. Four bytes of `.bss` start at `0x20000004` without
+stored contents. Gen 3 CI runs the same layout check after the independent
+UART adapter compile.
 
-Use Espressif’s GT911 component for the first touch test. Start with polling
-because the ESP3D reference describes boards with the GT911 interrupt line
-unconnected. The display test should show color bars and plot a touch marker
-to check all four corners, axis direction and coordinate scaling. Verify
-flash and PSRAM configuration against the module marking and ask Peak Coffee
-for the installed unit’s supported update and recovery options and documented
-Secure Boot and flash encryption status. The [native LVGL view](lvgl-display.md)
-builds and runs on a computer. ESP32-S3 board integration and panel tests are
-pending.
-[Espressif GT911 component](https://components.espressif.com/components/espressif/esp_lcd_touch_gt911)
-[Secure Boot v2](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/secure-boot-v2.html)
-[Flash encryption](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/flash-encryption.html)
+Production needs the exact Peak Coffee board revision and MCU marking,
+verified clock and reset configuration, debug and boot settings, security
+and option-byte state, and any reserved flash regions. Board initialization,
+physical UART routing, and bench startup verification remain part of
+issue #2. Sensor assignments, active levels, reset states, zero-cross timing,
+and interlocks need verification before machine outputs are enabled.
+[Controller issue](https://github.com/deandancemachine/openbrew/issues/2)
+
+## Guition ESP32-8048S043C_I display reference
+
+The reference image identifies the ESP32-8048S043C_I. Guition lists that
+SKU as a 4.3-inch 800 × 480 IPS capacitive display. Its model list specifies
+an ESP32-S3-WROOM-1-N16R8. The exact-SKU product page lists 16-bit RGB,
+16 MB flash, 8 MB PSRAM, and an ST7265 display driver. These specifications
+describe the reference SKU. The board revision, module and ribbon markings,
+and harness on the installed Peak Coffee unit are still unverified.
+[Guition model list](https://www.guition.com/model-selection) · [Exact-SKU product page](https://www.guition.com/esp32-display-module/cyd-display-module)
+
+### Development files and discrepancies
+
+Guition links `4.3inch_ESP32-8048S043.zip` from the exact-SKU model row.
+The reviewed archive has SHA-256
+`ca3ce4b8097f9eda75c6e62db600bd719426abdc567580c72c9e10d45dd62fe7`.
+[Guition development archive](https://pan.jczn1688.com/directlink/1/ESP32%20module/4.3inch_ESP32-8048S043.zip)
+
+| Evidence | What it establishes |
+| --- | --- |
+| `5-Schematic/ESP32-8048S043-1.png` | The filename says 8048, and the drawing title block says ESP32-4827S043 V1.0, dated 2022-09-30. The drawing shows a board family with resistive and capacitive touch sections. Its title block does not establish an assembled `_I` revision. |
+| `4-Driver_IC_Data_Sheet/JC8048B043N_I.pdf`, v01, pp. 4 and 10 | The listed LCD module uses ST7262. Its 24-bit RGB timing table gives a 23–27 MHz pixel clock range. The archive does not identify this module as the ribbon fitted to the advertised ST7265 assembly. |
+| `1-Demo/Demo_Arduino/3_3-4_TFT-LVGL-Widgets/LvglWidgets/` | The sketch labels the 800 × 480 panel ST7262 and requests 14 MHz. The adjacent `touch.h` selects GT911 with a 480 × 272 source coordinate map. The sketch also makes a backlight GPIO assumption without an assembled `_I` revision identifier. |
+
+The product-page specification PDF is a family document. It lists both
+resolution variants, and its parameters table gives 480 × 272 without
+matching the table to an installed `_I` revision. The ESP3D reference for
+the unsuffixed ESP32-8048S043C likewise describes ST7262 and GT911. These
+sources do not resolve Guition's ST7265 listing or the archive's timing
+and touch discrepancies.
+[Guition family specification, pp. 1–4](https://www.guition.com/icms/upload/fb081940d6fc11f09850077a33e1404f/file/productmanager-productfile/c354e22b200f4e1fb0499ed81f7d51eb/Directory/ESP32-4827S043%20Specifications-EN_1776243660370.pdf) · [ESP3D reference](https://www.esp3d.io/esp3d-x/version_2x/hardware/esp32s3-8048s043c/#features)
+
+The ESP32-S3 checkpoint builds with ESP-IDF v5.4.4 and locked LVGL 9.4.0.
+It renders the confirmed 800 × 480 layout into a memory buffer and uses
+internal UART loopback. Hardware RGB GPIOs and timing, touch controller and
+coordinate setup, and backlight control remain disabled until a
+revision-matched schematic and panel configuration are available.
+[ESP32-S3 build command](lvgl-display.md#esp32-s3-compile-and-link-check)
+
+The remaining unit evidence is the PCB and module markings, the LCD and
+touch ribbon identifiers, and Peak Coffee's supported update and recovery
+documentation, including the installed unit's Secure Boot and flash
+encryption status. Display boot, color and touch alignment, backlight
+operation, and NVS persistence need testing on the confirmed assembly.
 
 ## First integration milestone
 
@@ -87,18 +117,9 @@ for target temperature, target weight, profile selection, and Stop brew.
 The production controller application is responsible for starting with safe
 outputs and enforcing safety independently of the display.
 
-The exact-model display reference identifies P1 as a UART connector, making
-it the candidate display-side endpoint for J1. The supplied four-conductor
-cable appears straight-through by visual inspection. That is consistent with
-the reference connector labels if the keyed positions align: Peak Coffee lists
-the controller side as ground, TX, RX and 5 V, and the display reference lists
-ground, RX, TX and 5 V. Confirm the actual keyed position-to-position
-continuity with the cable disconnected at both ends before relying on it.
-Confirm the actual board-level UART electrical limits before powered testing.
-[Peak Coffee J1 reference](https://www.peakcoffee.cc/manual/#connections)
-[ESP3D P1 reference](https://www.esp3d.io/esp3d-x/version_2x/hardware/esp32s3-8048s043c/#features)
-
-The immediate evidence needed from the kit is the v4.0 PCB marking or
-supplier schematic revision, the display assembly and ESP32-S3 module
-markings, and production documentation for the supplied cable. Use existing
-photos or supplier records to establish these details.
+Peak Coffee identifies controller-side J1 as a display serial connector.
+ESP3D documents a P1 UART header on its unsuffixed board. Connector keying,
+signal directions, supply, logic levels, and harness continuity remain open
+on this kit. Issue #5 tracks physical checks on the actual paired boards
+and harness.
+[Peak Coffee J1 reference](https://www.peakcoffee.cc/manual/#connections) · [ESP3D P1 reference](https://www.esp3d.io/esp3d-x/version_2x/hardware/esp32s3-8048s043c/#features) · [UART bench issue](https://github.com/deandancemachine/openbrew/issues/5)

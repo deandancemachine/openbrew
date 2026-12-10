@@ -94,6 +94,24 @@ static void screenshot(lv_display_t *display, const char *path) {
   assert(fclose(file) == 0);
 }
 
+typedef struct {
+  FILE *file;
+  bool writable;
+} TestStorage;
+
+static bool load_preference(void *context, uint8_t *value) {
+  TestStorage *store = context;
+  rewind(store->file);
+  return fread(value, 1, 1, store->file) == 1;
+}
+
+static bool save_preference(void *context, uint8_t value) {
+  TestStorage *store = context;
+  if (!store->writable) return false;
+  rewind(store->file);
+  return fwrite(&value, 1, 1, store->file) == 1 && fflush(store->file) == 0;
+}
+
 int main(void) {
   lv_init();
   lv_display_t *display = lv_display_create(WIDTH, HEIGHT);
@@ -110,7 +128,11 @@ int main(void) {
     .water_level_valid = true, .scale_weight_valid = true, .temperature_centi_c = 9210,
     .target_temperature_centi_c = 9300, .target_weight_deci_g = 360, .water_percent = 72,
   }};
-  demo.view = openbrew_display_create(screen, action_received, &demo);
+  TestStorage storage = {.file = tmpfile(), .writable = true};
+  assert(storage.file);
+  OpenBrewPreferenceStore store = {load_preference, save_preference, &storage};
+  assert(save_preference(&storage, 0xff)); /* damaged or unknown format */
+  demo.view = openbrew_display_create_with_store(screen, action_received, &demo, &store);
   assert(demo.view);
   openbrew_display_update(demo.view, &demo.snapshot);
   screenshot(display, "openbrew-idle.ppm");
@@ -213,7 +235,29 @@ int main(void) {
   tap(device, 722, 251);
   assert(demo.actions == actions);
   assert(visible_label(screen, "Controller offline"));
+  storage.writable = false;
+  tap(device, 714, 339);
+  assert(visible_label(screen, "Tank water"));
+  storage.writable = true;
+  tap(device, 714, 339);
+  assert(!visible_label(screen, "Tank water"));
+  assert(demo.actions == actions);
+
+  lv_obj_clean(screen);
+  demo.view = openbrew_display_create_with_store(screen, action_received, &demo, &store);
+  assert(demo.view && visible_label(screen, "Controller offline"));
+  assert(!visible_label(screen, "Tank water"));
+  demo.snapshot.connected = true;
+  demo.snapshot.brewing = true;
+  ++demo.snapshot.shot_id;
+  openbrew_display_update(demo.view, &demo.snapshot);
+  assert(visible_label(screen, "Stop brew"));
+  demo.snapshot.brewing = false;
+  openbrew_display_update(demo.view, &demo.snapshot);
+  assert(visible_label(screen, "System") && !visible_label(screen, "Shot ended"));
+  assert(demo.actions == actions);
   lv_display_delete(display);
+  assert(fclose(storage.file) == 0);
   puts("OpenBrew LVGL display interactions passed");
   return 0;
 }
