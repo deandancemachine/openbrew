@@ -39,9 +39,17 @@ add_executable(openbrew_profile_sim_test ../profiles/profile_sim.c ../profiles/p
   ../../controller/controller_link.c ../../common/machine_link.c ../../common/uart_frame.c)
 target_include_directories(openbrew_profile_sim_test PRIVATE ../../controller ../../common)
 target_link_libraries(openbrew_profile_sim_test PRIVATE openbrew_display_ui)
+
+add_executable(openbrew_profile_display_test profile_display_test.c ../profiles/profile_sim.c
+  ../../controller/controller_link.c ../../display/display_link.c
+  ../../common/machine_link.c ../../common/uart_frame.c)
+target_include_directories(openbrew_profile_display_test PRIVATE ../profiles ../../controller ../../common)
+target_link_libraries(openbrew_profile_display_test PRIVATE openbrew_display_ui)
 if(NOT MSVC)
   target_link_libraries(openbrew_profile_sim_test PRIVATE m)
-  foreach(target openbrew_display_ui openbrew_display_preview openbrew_machine_link_test openbrew_uart_v1_test openbrew_profile_sim_test)
+  target_link_libraries(openbrew_profile_display_test PRIVATE m)
+  foreach(target openbrew_display_ui openbrew_display_preview openbrew_machine_link_test openbrew_uart_v1_test
+                 openbrew_profile_sim_test openbrew_profile_display_test)
     target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
   endforeach()
 endif()
@@ -52,3 +60,4 @@ add_test(NAME display_interactions COMMAND openbrew_display_preview)
 add_test(NAME machine_link COMMAND openbrew_machine_link_test)
 add_test(NAME uart_v1_regression COMMAND openbrew_uart_v1_test)
 add_test(NAME profile_simulation COMMAND openbrew_profile_sim_test)
+add_test(NAME profile_display_integration COMMAND openbrew_profile_display_test)

@@ -173,6 +173,14 @@ acknowledges an active Stop before clearing the brewing state on the next
 simulation step. Settings validation in this fixture checks that values are
 positive and fit the protocol fields.
 
+The `profile_display_integration` test feeds real LVGL pointer events through
+the display and controller links using queued wire frames. It selects
+Adaptive, checks the displayed targets after the reply, and checks the
+pressure and weight chart references through preinfusion and soak. It
+drops the first Stop reply and checks the retried request ID, single
+application of Stop, and the displayed status through completion. The
+transport and recipe clocks advance independently.
+
 The STM32 application still needs the production measurements, controller
-limits, and safe Stop implementation in #2. End-to-end validation depends
+limits, and safe Stop implementation in #2. Physical validation depends
 on the verified board link in #5. The simulation exercises no actuator outputs.

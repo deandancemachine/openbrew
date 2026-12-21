@@ -1,4 +1,5 @@
 #include "openbrew_display.h"
+#include "view_fixture.h"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -8,7 +9,6 @@
 
 enum { WIDTH = 800, HEIGHT = 480 };
 static lv_color32_t framebuffer[WIDTH * HEIGHT];
-static lv_indev_data_t touch;
 
 typedef struct {
   OpenBrewDisplay *view;
@@ -21,21 +21,6 @@ static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *pixels)
   (void)area;
   assert(pixels == (uint8_t *)framebuffer);
   lv_display_flush_ready(display);
-}
-
-static void read_touch(lv_indev_t *device, lv_indev_data_t *data) {
-  (void)device;
-  *data = touch;
-}
-
-static void tap(lv_indev_t *device, int32_t x, int32_t y) {
-  lv_obj_update_layout(lv_screen_active());
-  touch.point.x = x;
-  touch.point.y = y;
-  touch.state = LV_INDEV_STATE_PRESSED;
-  lv_indev_read(device);
-  touch.state = LV_INDEV_STATE_RELEASED;
-  lv_indev_read(device);
 }
 
 static void action_received(void *context, OpenBrewDisplayAction action, uint16_t value) {
@@ -62,23 +47,8 @@ static void action_received(void *context, OpenBrewDisplayAction action, uint16_
   openbrew_display_update(preview->view, &preview->snapshot);
 }
 
-static lv_obj_t *find_widget(lv_obj_t *parent, const lv_obj_class_t *type) {
-  if (lv_obj_check_type(parent, type)) return parent;
-  for (uint32_t i = 0; i < lv_obj_get_child_count(parent); ++i) {
-    lv_obj_t *found = find_widget(lv_obj_get_child(parent, (int32_t)i), type);
-    if (found) return found;
-  }
-  return NULL;
-}
-
-static bool visible_label(lv_obj_t *parent, const char *text) {
-  if (lv_obj_has_flag(parent, LV_OBJ_FLAG_HIDDEN)) return false;
-  if (lv_obj_check_type(parent, &lv_label_class)
-      && strcmp(lv_label_get_text(parent), text) == 0) return true;
-  for (uint32_t i = 0; i < lv_obj_get_child_count(parent); ++i) {
-    if (visible_label(lv_obj_get_child(parent, (int32_t)i), text)) return true;
-  }
-  return false;
+static bool visible_label(lv_obj_t *screen, const char *text) {
+  return find_visible_label(screen, text) != NULL;
 }
 
 static void screenshot(lv_display_t *display, const char *path) {
@@ -118,10 +88,7 @@ int main(void) {
   lv_display_set_color_format(display, LV_COLOR_FORMAT_XRGB8888);
   lv_display_set_buffers(display, framebuffer, NULL, sizeof(framebuffer), LV_DISPLAY_RENDER_MODE_FULL);
   lv_display_set_flush_cb(display, flush);
-  lv_indev_t *device = lv_indev_create();
-  lv_indev_set_type(device, LV_INDEV_TYPE_POINTER);
-  lv_indev_set_mode(device, LV_INDEV_MODE_EVENT);
-  lv_indev_set_read_cb(device, read_touch);
+  lv_indev_t *device = create_pointer();
   lv_obj_t *screen = lv_screen_active();
   Preview demo = {.snapshot = {
     .connected = true, .temperature_valid = true, .pressure_valid = true,

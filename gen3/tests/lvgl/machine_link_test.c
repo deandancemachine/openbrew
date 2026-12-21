@@ -1,29 +1,14 @@
-#include "controller_link.h"
-#include "display_link.h"
+#include "wire_fixture.h"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
 #include <assert.h>
 #include <stdio.h>
-#include <string.h>
-
-typedef struct {
-  uint8_t frame[OPENBREW_LINK_MAX_FRAME];
-  size_t length;
-} Wire;
 
 typedef struct {
   OpenBrewLinkState state;
   unsigned calls;
 } Machine;
-
-static bool copy_frame(void *context, const uint8_t *frame, size_t length) {
-  Wire *wire = context;
-  if (wire->length || length > sizeof(wire->frame)) return false;
-  memcpy(wire->frame, frame, length);
-  wire->length = length;
-  return true;
-}
 
 static void sample(void *context, OpenBrewLinkState *state) {
   *state = ((Machine *)context)->state;
@@ -53,16 +38,6 @@ static OpenBrewLinkResult apply(void *context, OpenBrewLinkOperation operation,
       return OPENBREW_LINK_APPLIED;
   }
   return OPENBREW_LINK_REJECTED;
-}
-
-static void to_controller(Wire *wire, OpenBrewControllerLink *controller) {
-  for (size_t i = 0; i < wire->length; ++i) openbrew_controller_link_receive(controller, wire->frame[i]);
-  wire->length = 0;
-}
-
-static void to_display(Wire *wire, OpenBrewDisplayLink *display, uint32_t now) {
-  for (size_t i = 0; i < wire->length; ++i) openbrew_display_link_receive(display, wire->frame[i], now);
-  wire->length = 0;
 }
 
 static void tick(OpenBrewControllerLink *controller, Wire *to_screen,
